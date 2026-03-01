@@ -1,0 +1,19 @@
+{
+  "name": "real-time-chat-app",
+  "version": "1.0.0",
+  "description": "Real-time chat application with Socket.IO",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "keywords": ["chat", "socket.io", "realtime"],
+  "license": "MIT",
+  "dependencies": {
+    "bcrypt": "^5.1.1",
+    "cookie-parser": "^1.4.6",
+    "express": "^4.21.0",
+    "express-session": "^1.18.0",
+    "socket.io": "^4.8.0"
+  }
+}
