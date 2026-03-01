@@ -2,12 +2,33 @@ const express = require('express');
 const http = require('http');
 const { Server } = require('socket.io');
 const path = require('path');
+const fs = require('fs');
 const cookieParser = require('cookie-parser');
 const session = require('express-session');
+const multer = require('multer');
 const { createUser, verifyUser } = require('./store');
 
 const app = express();
 const server = http.createServer(app);
+
+const uploadsDir = path.join(__dirname, 'uploads');
+if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir, { recursive: true });
+
+const storage = multer.diskStorage({
+  destination: (_, __, cb) => cb(null, uploadsDir),
+  filename: (_, file, cb) => {
+    const ext = (file.mimetype.match(/\/(\w+)$/) || ['', 'png'])[1];
+    cb(null, `${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`);
+  },
+});
+const upload = multer({
+  storage,
+  limits: { fileSize: 5 * 1024 * 1024 },
+  fileFilter: (_, file, cb) => {
+    const ok = /^image\/(jpeg|png|gif|webp)$/i.test(file.mimetype);
+    cb(null, ok);
+  },
+});
 
 const sessionMiddleware = session({
   secret: process.env.SESSION_SECRET || 'chat-app-secret-change-in-production',
@@ -25,11 +46,7 @@ app.use(express.json());
 app.use(cookieParser());
 app.use(sessionMiddleware);
 app.use(express.static(path.join(__dirname, 'public')));
-
-function requireAuth(req, res, next) {
-  if (req.session && req.session.user) return next();
-  return res.status(401).json({ error: 'Not authenticated' });
-}
+app.use('/uploads', express.static(uploadsDir));
 
 app.get('/auth/me', (req, res) => {
   if (req.session && req.session.user) {
@@ -64,6 +81,20 @@ app.post('/auth/logout', (req, res) => {
   });
 });
 
+app.post('/upload', (req, res, next) => {
+  if (!req.session || !req.session.user) {
+    return res.status(401).json({ error: 'Not authenticated' });
+  }
+  upload.single('image')(req, res, (err) => {
+    if (err) {
+      if (err.code === 'LIMIT_FILE_SIZE') return res.status(400).json({ error: 'Image too large (max 5MB)' });
+      return res.status(400).json({ error: 'Invalid image' });
+    }
+    if (!req.file) return res.status(400).json({ error: 'No image provided' });
+    res.json({ url: `/uploads/${req.file.filename}` });
+  });
+});
+
 const io = new Server(server);
 
 io.use((socket, next) => {
@@ -93,16 +124,19 @@ io.on('connection', (socket) => {
   socket.emit('user_list', Array.from(online.values()));
   io.emit('user_list', Array.from(online.values()));
 
-  socket.on('chat_message', (msg) => {
+  socket.on('chat_message', (payload) => {
     const u = online.get(socket.id);
     const name = u ? u.username : 'Anonymous';
-    if (msg && typeof msg === 'string' && msg.trim()) {
-      io.emit('chat_message', {
-        username: name,
-        text: msg.trim().slice(0, 2000),
-        id: socket.id,
-      });
-    }
+    const text = typeof payload === 'string' ? payload : (payload?.text || '');
+    const image = typeof payload === 'object' && payload?.image ? payload.image : null;
+    const hasContent = (text && text.trim()) || image;
+    if (!hasContent) return;
+    io.emit('chat_message', {
+      username: name,
+      text: text ? text.trim().slice(0, 2000) : '',
+      image: image || null,
+      id: socket.id,
+    });
   });
 
   socket.on('typing', () => {

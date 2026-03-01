@@ -1,3 +1,5 @@
+const EMOJIS = ['😀','😃','😄','😁','😅','😂','🤣','😊','😇','🙂','😉','😌','😍','🥰','😘','😗','😙','😚','😋','😛','😜','🤪','😝','🤑','🤗','🤭','🤫','🤔','🤐','🤨','😐','😑','😶','😏','😒','🙄','😬','🤥','😌','😔','😪','🤤','😴','😷','🤒','🤕','🤢','🤮','🤧','🥵','🥶','🥴','😵','🤯','🤠','🥳','😎','🤓','🧐','😕','😟','🙁','😮','😯','😲','😳','🥺','😦','😧','😨','😰','😥','😢','😭','😱','😖','😣','😞','😓','😩','😫','🥱','👍','👎','👌','✌️','🤞','🤟','🤘','🤙','👈','👉','👆','👇','☝️','✋','🤚','🖐️','🖖','👋','🤝','🙏','💪','❤️','🧡','💛','💚','💙','💜','🖤','🤍','🤎','💔','❣️','💕','💞','💓','💗','💖','💘','💝','💟','🔥','⭐','🌟','✨','💫','🎉','🎊','🙌','👏','💯'];
+
 let socket = null;
 const messagesEl = document.getElementById('messages');
 const userListEl = document.getElementById('user-list');
@@ -15,6 +17,10 @@ const authError = document.getElementById('auth-error');
 const messageForm = document.getElementById('message-form');
 const messageInput = document.getElementById('message-input');
 const logoutBtn = document.getElementById('logout-btn');
+const emojiBtn = document.getElementById('emoji-btn');
+const emojiPicker = document.getElementById('emoji-picker');
+const imageBtn = document.getElementById('image-btn');
+const imageInput = document.getElementById('image-input');
 
 let typingTimeout = null;
 
@@ -28,6 +34,61 @@ function showScreen(screen) {
   chatScreen.classList.toggle('hidden', screen !== 'chat');
   if (screen === 'chat') messageInput.focus();
 }
+
+function buildEmojiPicker() {
+  emojiPicker.innerHTML = '';
+  EMOJIS.forEach((emoji) => {
+    const span = document.createElement('span');
+    span.textContent = emoji;
+    span.addEventListener('click', () => {
+      messageInput.value += emoji;
+      messageInput.focus();
+    });
+    emojiPicker.appendChild(span);
+  });
+}
+
+emojiBtn.addEventListener('click', () => {
+  if (emojiPicker.classList.contains('hidden')) {
+    buildEmojiPicker();
+    emojiPicker.classList.remove('hidden');
+  } else {
+    emojiPicker.classList.add('hidden');
+  }
+});
+
+document.addEventListener('click', (e) => {
+  if (!emojiPicker.classList.contains('hidden') && !emojiPicker.contains(e.target) && e.target !== emojiBtn) {
+    emojiPicker.classList.add('hidden');
+  }
+});
+
+imageBtn.addEventListener('click', () => imageInput.click());
+
+imageInput.addEventListener('change', async () => {
+  const file = imageInput.files?.[0];
+  imageInput.value = '';
+  if (!file || !socket) return;
+  const formData = new FormData();
+  formData.append('image', file);
+  try {
+    const res = await fetch('/upload', {
+      method: 'POST',
+      credentials: 'include',
+      body: formData,
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      alert(data.error || 'Failed to upload image');
+      return;
+    }
+    socket.emit('chat_message', { text: messageInput.value.trim(), image: data.url });
+    messageInput.value = '';
+    socket.emit('stop_typing');
+  } catch (_) {
+    alert('Failed to upload image');
+  }
+});
 
 function connectSocket() {
   socket = io({ withCredentials: true });
@@ -63,9 +124,13 @@ function connectSocket() {
 function appendMessage(data, isOwn = false) {
   const div = document.createElement('div');
   div.className = `message${isOwn ? ' own' : ''}`;
+  const textPart = data.text ? `<span class="msg-text">${escapeHtml(data.text)}</span>` : '';
+  const imgPart = data.image
+    ? `<img src="${escapeHtml(data.image)}" alt="Shared image" loading="lazy" onclick="window.open(this.src)" />`
+    : '';
   div.innerHTML = `
     <span class="sender">${escapeHtml(data.username)}</span>
-    <div class="bubble">${escapeHtml(data.text)}</div>
+    <div class="bubble">${textPart}${imgPart}</div>
   `;
   messagesEl.appendChild(div);
   messagesEl.scrollTop = messagesEl.scrollHeight;

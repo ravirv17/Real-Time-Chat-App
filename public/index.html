@@ -6,35 +6,44 @@
   <title>Real-Time Chat</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <div id="app">
     <div id="auth-screen">
-      <div class="auth-card">
-        <h1>Real-Time Chat</h1>
-        <div class="auth-tabs">
-          <button type="button" class="auth-tab active" data-tab="login">Log in</button>
-          <button type="button" class="auth-tab" data-tab="signup">Sign up</button>
+      <div class="auth-wrapper">
+        <div class="auth-card">
+          <div class="auth-brand">
+            <span class="auth-logo">💬</span>
+            <h1>Real-Time Chat</h1>
+            <p class="auth-tagline">Sign in to start chatting</p>
+          </div>
+          <div class="auth-tabs">
+            <button type="button" class="auth-tab active" data-tab="login">Log in</button>
+            <button type="button" class="auth-tab" data-tab="signup">Sign up</button>
+          </div>
+          <p id="auth-error" class="auth-error hidden"></p>
+          <form id="login-form" class="auth-form">
+            <input type="text" id="login-username" placeholder="Username" maxlength="32" autocomplete="username" />
+            <input type="password" id="login-password" placeholder="Password" autocomplete="current-password" />
+            <button type="submit">Log in</button>
+          </form>
+          <form id="signup-form" class="auth-form hidden">
+            <input type="text" id="signup-username" placeholder="Username (letters, numbers, _ -)" maxlength="32" autocomplete="username" />
+            <input type="password" id="signup-password" placeholder="Password (min 6 characters)" autocomplete="new-password" />
+            <button type="submit">Create account</button>
+          </form>
         </div>
-        <p id="auth-error" class="auth-error hidden"></p>
-        <form id="login-form" class="auth-form">
-          <input type="text" id="login-username" placeholder="Username" maxlength="32" autocomplete="username" />
-          <input type="password" id="login-password" placeholder="Password" autocomplete="current-password" />
-          <button type="submit">Log in</button>
-        </form>
-        <form id="signup-form" class="auth-form hidden">
-          <input type="text" id="signup-username" placeholder="Username (letters, numbers, _ -)" maxlength="32" autocomplete="username" />
-          <input type="password" id="signup-password" placeholder="Password (min 6 characters)" autocomplete="new-password" />
-          <button type="submit">Create account</button>
-        </form>
       </div>
     </div>
 
     <div id="chat-screen" class="hidden">
       <header class="chat-header">
-        <h2>Real-Time Chat</h2>
+        <div class="header-brand">
+          <span class="header-logo">💬</span>
+          <h2>Chat</h2>
+        </div>
         <div class="header-right">
           <div class="online-count">
             <span class="dot"></span>
@@ -52,10 +61,18 @@
       <main class="chat-main">
         <div id="messages"></div>
         <div id="typing-indicator" class="hidden"></div>
-        <form id="message-form">
-          <input type="text" id="message-input" placeholder="Type a message..." maxlength="2000" autocomplete="off" />
-          <button type="submit">Send</button>
-        </form>
+        <div class="composer">
+          <div class="composer-actions">
+            <button type="button" id="emoji-btn" class="icon-btn" title="Add emoji">😊</button>
+            <button type="button" id="image-btn" class="icon-btn" title="Send image">🖼️</button>
+            <input type="file" id="image-input" accept="image/jpeg,image/png,image/gif,image/webp" hidden />
+          </div>
+          <form id="message-form">
+            <input type="text" id="message-input" placeholder="Type a message..." maxlength="2000" autocomplete="off" />
+            <button type="submit" class="send-btn" title="Send">Send</button>
+          </form>
+          <div id="emoji-picker" class="emoji-picker hidden"></div>
+        </div>
       </main>
     </div>
   </div>
